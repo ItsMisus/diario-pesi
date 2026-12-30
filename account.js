@@ -1,7 +1,7 @@
 /* Accesso, registrazione, uscita */
 const MODES={
   login:["Bentornato","Accedi per ritrovare scheda, pesi e presenze.","Accedi","Crea un account"],
-  signup:["Diario pesi","Scrivi la tua scheda, segna i pesi e tieni la streak.","Crea account","Ho già un account"],
+  signup:["Diario pesi","Scrivi la tua scheda, segna i pesi e tieni la streak. Controlla bene l’email: serve se dimentichi la password.","Crea account","Ho già un account"],
   forgot:["Password dimenticata","Ti mandiamo un link per sceglierne una nuova.","Invia il link","Torna all’accesso"],
   reset:["Nuova password","Scegli una password di almeno 8 caratteri.","Salva la password",""]
 };
