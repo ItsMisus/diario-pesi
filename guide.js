@@ -77,6 +77,7 @@ const words=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().r
 // parole che non cambiano l'esercizio: tutto il resto deve combaciare, meglio nessuna guida che una sbagliata
 const SAME=new Set(["macchina","bilanciere","manubri","manubrio","barra","ez","cavi","cavo","corda","seduto","piedi","presa","larga","triangolo"]);
 const KEYS=GUIDE.flatMap(g=>[g.name,...g.alt].map(n=>({g,w:words(n)})));
+const GUIDE_NAMES=GUIDE.flatMap(g=>[g.name,...g.alt]);
 function guideFor(name){
   const n=words(name);let best=null,score=0;
   for(const {g,w} of KEYS){
@@ -86,13 +87,45 @@ function guideFor(name){
   }
   return best;
 }
+// distanza tra due parole: quante lettere vanno cambiate, aggiunte, tolte o scambiate
+function typos(a,b){
+  const m=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);
+  for(let j=1;j<=b.length;j++)m[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+    m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])m[i][j]=Math.min(m[i][j],m[i-2][j-2]+1);
+  }
+  return m[a.length][b.length];
+}
+// quanto una parola scritta (anche a metà) somiglia a una dell'esercizio
+function near(q,w){
+  if(w===q)return 4;
+  if(w.startsWith(q))return 3;
+  if(q.length<4)return 0;
+  const cut=[w,w.slice(0,q.length),w.slice(0,q.length+1),w.slice(0,q.length-1)];
+  return Math.min(...cut.map(x=>typos(q,x)))<=(q.length>6?2:1)?1.5:0;
+}
+// esercizi ordinati per somiglianza; ogni parola scritta deve trovare un riscontro
+function findExercises(text){
+  const q=words(text);if(!q.length)return [];
+  const best=new Map();
+  const glued=q.join("");
+  const rate=(w,scale)=>{
+    if(q.length===1&&w.length>1&&glued.length>3&&w.join("").startsWith(glued)&&!w[0].startsWith(glued))return scale*3; // "legcurl"
+    let s=0;for(let i=0;i<q.length;i++){const r=Math.max(...w.map((x,k)=>{const n=near(q[i],x);return n&&n+(k===i?.5:0)}),0);if(!r)return 0;s+=r}
+    return scale*s/q.length-w.length*.05;
+  };
+  KEYS.forEach(({g,w},k)=>{const s=rate(w,g.name===GUIDE_NAMES[k]?1:.9);if(s>(best.get(g)||0))best.set(g,s)});
+  for(const g of GUIDE)if(!best.has(g)){const s=rate(words(g.name+" "+g.muscles),.4);if(s>0)best.set(g,s)}
+  return [...best].sort((a,b)=>b[1]-a[1]).map(([g])=>g);
+}
 const pic=(g,t)=>`img/${g.img}-${t}.svg`;
 const IMGS=[...new Set(GUIDE.map(g=>g.img).filter(Boolean))];
 
 /* Schermate: elenco e scheda dell'esercizio */
 if(typeof document!=="undefined"){
   let group=-1;
-  const drawing=(g,t,alt)=>{const i=el("img","draw");i.src=pic(g,t);i.alt=alt;i.loading="lazy";i.decoding="async";return i};
+  const drawing=window.drawing=(g,t,alt)=>{const i=el("img","draw");i.src=pic(g,t);i.alt=alt;i.loading="lazy";i.decoding="async";return i};
   window.openHow=g=>{
     $("hname").textContent=g.name;$("hmus").textContent=g.muscles;
     $("hpics").hidden=!g.img;
@@ -109,9 +142,8 @@ if(typeof document!=="undefined"){
   $("how").oncancel=e=>{e.preventDefault();shut()};
   $("how").onclick=e=>{if(e.target===$("how")){const r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)shut()}};
   window.guideFill=()=>{
-    const q=words($("gq").value);
     seg($("ggroups"),["Tutti",...GROUPS],group+1,i=>{group=i-1;guideFill();enter([$("glist")],0,8)});
-    const hit=GUIDE.filter(g=>(group<0||g.group===group)&&q.every(x=>words([g.name,...g.alt,g.muscles].join(" ")).some(w=>w.startsWith(x))));
+    const q=$("gq").value.trim(), hit=(q?findExercises(q):GUIDE).filter(g=>group<0||g.group===group);
     $("gnone").hidden=!!hit.length;
     $("glist").replaceChildren(...hit.map(g=>{
       const b=el("button","gitem"), t=el("span"), p=g.img?drawing(g,"tension",""):icon("gym");
