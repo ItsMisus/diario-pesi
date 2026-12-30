@@ -89,7 +89,7 @@ function build(){
     label.htmlFor=n.id="r"+i;n.autocomplete="off";n.enterKeyHint="done";n.maxLength=60;n.dataset.f=r.id;
     tick.append(icon("ok"));txt.append(label,el("p","sub",[setsOf(r),how].filter(Boolean).join(" · ")));
     const how2=el("button","info"), g=guideFor(r.name);
-    how2.append(icon("info"));how2.setAttribute("aria-label","Come si fa: "+name);how2.onclick=()=>g?openHow(g):openGuide(words(name)[0]||"");
+    how2.append(icon("info"));how2.setAttribute("aria-label","Come si fa: "+name);how2.onclick=()=>g?openHow(g,r.name):openGuide(words(name)[0]||"");
     top.append(txt,how2,tick);
     rest.append(icon("time"),secs+" s");rest.dataset.rest=name;rest.setAttribute("aria-label",`Avvia recupero di ${secs} secondi, ${name}`);
     rest.onclick=()=>startRest(name,secs);

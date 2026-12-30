@@ -40,7 +40,7 @@ function suggest(box,set){
     hits=findExercises(n.value).slice(0,6);
     if(!hits.length||hits[0].name===n.value.trim())return open(false);
     menu.replaceChildren(...hits.map((g,k)=>{
-      const o=el("div","opt"), t=el("span"), p=g.img?drawing(g,"tension",""):icon("gym");
+      const o=el("div","opt"), t=el("span"), p=g.img?drawing(g.img,"tension",""):icon("gym");
       o.id=menu.id+k;o.setAttribute("role","option");o.setAttribute("aria-selected","false");
       p.classList.add("draw");t.append(el("b","",g.name),el("span","sub",g.muscles));o.append(p,t);
       o.onmousedown=e=>e.preventDefault(); // il campo resta attivo finché non scegli

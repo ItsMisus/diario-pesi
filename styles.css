@@ -214,6 +214,8 @@ dialog.bye::backdrop{animation:fade .18s reverse forwards}
 #hpics.stop .draw+.draw{animation-play-state:paused}
 @keyframes rep{0%,38%{opacity:0}46%,88%{opacity:1}96%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#hpics{display:grid;grid-template-columns:1fr 1fr;gap:8px}#hpics .draw{position:static}}
+#hkind{margin:8px 0 0}
+#hvar{margin-top:10px}
 #hvideo{display:grid;place-items:center;text-align:center;text-decoration:none}
 #hplay[hidden]+#hvideo{grid-column:1/-1}
 #hsteps{margin:14px 0 0;padding-left:22px;display:grid;gap:8px}
