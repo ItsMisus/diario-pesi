@@ -1,6 +1,6 @@
 /* Scheda scritta a mano. La bozza resta sul telefono finché non salvi. */
 let draft=null;
-$("names").append(...SUGGEST.map(n=>{const o=el("option");o.value=n;return o}));
+$("names").append(...GUIDE.map(g=>{const o=el("option");o.value=g.name;return o}));
 const blankEx=()=>({id:newId(),name:"",s:"3",r:"10",rest:90});
 const blankDay=()=>({id:newId(),name:"",wd:[],ex:[blankEx()]});
 const keepDraft=()=>LS.set("draft",{uid:store.uid,days:draft});

@@ -33,7 +33,7 @@ function count(id,to){
 const pop=n=>{if(n&&!still.matches)n.animate([{transform:"scale(.7)"},{transform:"scale(1.15)"},{transform:"none"}],{duration:320,easing:"ease-out"})};
 
 /* Navigazione */
-const SCREENS=["home","gym","cal","rank"], EXTRA=["me","edit","auth","wait"]; // EXTRA: fuori dalla barra in basso
+const SCREENS=["home","gym","cal","rank"], EXTRA=["me","guide","edit","auth","wait"]; // EXTRA: fuori dalla barra in basso
 let screen="home";
 function show(id,goTo){
   const from=SCREENS.indexOf(screen), to=SCREENS.indexOf(id), dir=from<0||to<0?1:Math.sign(to-from), same=id===screen;
@@ -50,6 +50,7 @@ function show(id,goTo){
   if(id==="home")loadBar();
   if(id==="rank")rankLoad();
   if(id==="me")meFill();
+  if(id==="guide")guideFill();
   if(!same){$("main").scrollTop=0;pop(nav.querySelector("[aria-current] svg"));enter(id==="gym"?[...$("gym").children].filter(c=>c.id!=="list").concat(...$("list").children):$(id).children,dir*28,0)}
 }
 // selettore a schede con il cursore che scorre
@@ -86,7 +87,10 @@ function build(){
     const card=el("div","ex"), top=el("div","top"), txt=el("div"), label=el("label","",name), tick=el("span","tick");
     const line=el("div","line"), field=el("div","edit"), n=el("input"), rest=el("button","rest");
     label.htmlFor=n.id="r"+i;n.autocomplete="off";n.enterKeyHint="done";n.maxLength=60;n.dataset.f=r.id;
-    tick.append(icon("ok"));txt.append(label,el("p","sub",[setsOf(r),how].filter(Boolean).join(" · ")));top.append(txt,tick);
+    tick.append(icon("ok"));txt.append(label,el("p","sub",[setsOf(r),how].filter(Boolean).join(" · ")));
+    const how2=el("button","info"), g=guideFor(r.name);
+    how2.append(icon("info"));how2.setAttribute("aria-label","Come si fa: "+name);how2.onclick=()=>g?openHow(g):openGuide(words(name)[0]||"");
+    top.append(txt,how2,tick);
     rest.append(icon("time"),secs+" s");rest.dataset.rest=name;rest.setAttribute("aria-label",`Avvia recupero di ${secs} secondi, ${name}`);
     rest.onclick=()=>startRest(name,secs);
     field.append(n,icon("pen"));line.append(field,rest);card.append(top,line);
@@ -354,6 +358,7 @@ store.onData=first=>{
   homeFill();if(screen==="cal"){calFill();dayFill()}
   if(screen==="wait")show(days().length?"home":"edit");
   if(screen==="edit"&&first)editOpen();
+  keepDrawings();
 };
 store.onSynced=()=>{if(screen==="rank")rankLoad()};
 new ResizeObserver(()=>all(".seg",placeSeg)).observe($("main"));
