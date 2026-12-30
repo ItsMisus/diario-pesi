@@ -128,12 +128,17 @@ if(typeof document!=="undefined"){
   const drawing=window.drawing=(g,t,alt)=>{const i=el("img","draw");i.src=pic(g,t);i.alt=alt;i.loading="lazy";i.decoding="async";return i};
   window.openHow=g=>{
     $("hname").textContent=g.name;$("hmus").textContent=g.muscles;
-    $("hpics").hidden=!g.img;
-    if(g.img)$("hpics").replaceChildren(...[["relaxation","Posizione 1"],["tension","Posizione 2"]].map(([t,l])=>{const f=el("figure");f.append(drawing(g,t,g.name+", "+l.toLowerCase()),el("figcaption","",l));return f}));
+    $("hpics").hidden=!g.img;$("hplay").hidden=!g.img||still.matches;
+    // le due posizioni sono sovrapposte e si alternano; con "riduci movimento" restano affiancate
+    if(g.img)$("hpics").replaceChildren(...["relaxation","tension"].map((t,i)=>drawing(g,t,g.name+", posizione "+(i+1))));
+    play(true);
+    $("hvideo").href="https://www.youtube.com/results?search_query="+encodeURIComponent("come si fa "+g.name+" tecnica esecuzione palestra");
     $("hsteps").replaceChildren(...g.steps.map(s=>el("li","",s)));
     $("havoid").textContent=g.avoid;$("hnote").textContent=g.note||"";$("hnote").hidden=!g.note;
     $("how").showModal();$("how").scrollTop=0;
   };
+  const play=on=>{$("hpics").classList.toggle("stop",!on);$("hplay").textContent=on?"Ferma":"Riprendi"};
+  $("hplay").onclick=()=>play($("hpics").classList.contains("stop"));
   const shut=()=>{
     const d=$("how");if(still.matches||!d.open)return d.close();
     d.classList.add("bye");setTimeout(()=>{d.classList.remove("bye");d.close()},170);
