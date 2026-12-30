@@ -83,7 +83,7 @@
   <div class="prog"><div class="track"><i id="pbar"></i></div><span id="ptext"></span></div>
   <div id="list"></div>
   <div class="weight"><label for="peso">Peso corporeo</label><input id="peso" maxlength="20" autocomplete="off"></div>
-  <button class="btn soft wide" data-edit>Modifica la scheda</button>
+  <div class="choice"><button class="btn soft" id="editday">Modifica</button><button class="btn soft" id="newday">Nuovo allenamento</button></div>
 </section>
 
 <section id="cal" hidden>
@@ -137,7 +137,6 @@
 <section id="me" hidden>
   <div class="head"><h1>Profilo</h1><button class="round" data-go="home" aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
   <p class="sub" id="email"></p>
-  <button class="btn soft wide" data-edit>Modifica la scheda</button>
   <div class="card" id="backup">
     <h2>Backup</h2><p class="sub" id="bstate" role="status"></p>
     <div class="choice"><button class="btn soft" id="bout">Esporta</button><button class="btn soft" id="bin">Importa</button></div>
@@ -162,6 +161,7 @@
   <button class="btn soft wide" id="eadd">Aggiungi un allenamento</button>
   <p id="emsg" role="alert"></p>
   <button class="btn wide" id="esave">Salva la scheda</button>
+  <button class="btn soft wide" id="edel" hidden></button>
 </section>
 </main>
 

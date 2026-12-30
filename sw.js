@@ -1,5 +1,5 @@
 // Tiene una copia dell'app sul telefono. Quando c'è rete la aggiorna: la versione nuova appare all'apertura dopo.
-const CACHE="diario-v3";
+const CACHE="diario-v4";
 const FILES=["./","index.html","styles.css","supabase.js","config.js","store.js","plan.js","app.js","guide.js","editor.js","rank.js","backup.js","account.js","privacy.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png",
   "barlow-latin-500-normal.woff2","barlow-latin-600-normal.woff2","barlow-condensed-latin-500-normal.woff2","barlow-condensed-latin-600-normal.woff2","barlow-condensed-latin-700-normal.woff2"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));

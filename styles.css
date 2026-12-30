@@ -242,6 +242,9 @@ a{color:inherit;text-underline-offset:3px}
 .day{background:var(--card);border-radius:var(--r);padding:16px;margin-top:12px}
 .day .round,.row2 button{background:var(--field)}
 .dtop{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.dtop.one{grid-template-columns:1fr}
+.wdhint{margin-top:8px}
+#editday{overflow-wrap:anywhere}
 .wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 4px}
 .wd button{border-radius:var(--r2);font-weight:600;background:var(--field);box-shadow:inset 0 0 0 1.5px var(--line)}
 .wd button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}

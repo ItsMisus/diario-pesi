@@ -103,6 +103,7 @@ function fill(){
   const w=week||1;
   $("wk").textContent="Settimana "+w;$("prev").disabled=w<=1;
   seg($("seg"),days().map(d=>d.name),day,goDay);
+  $("editday").textContent="Modifica "+(days()[day]?.name||"");$("newday").hidden=days().length>=7;
   (days()[day]?.ex||[]).forEach((r,i)=>{
     const n=$("r"+i), last=prevKilos(w,day,i);
     n.placeholder=last?"Ultima: "+last:/plank/i.test(r.name)?"Secondi":"Chili";

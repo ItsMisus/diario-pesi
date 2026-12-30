@@ -2,13 +2,25 @@
 let draft=null;
 const blankEx=()=>({id:newId(),name:"",s:"3",r:"10",rest:90});
 const blankDay=()=>({id:newId(),name:"",wd:[],ex:[blankEx()]});
-const keepDraft=()=>LS.set("draft",{uid:store.uid,days:draft});
-function editOpen(){
-  const d=LS.get("draft",null), has=days().length>0;
-  draft=d&&d.uid===store.uid&&Array.isArray(d.days)?d.days:has?structuredClone(days()):[blankDay()];
-  $("ehello").hidden=has;$("eclose").hidden=!has;$("emsg").textContent="";
-  $("etitle").textContent=has?"Modifica la scheda":"Scrivi la tua scheda";
+// only: id dell'allenamento che stai modificando. Senza, è la prima scheda e si scrivono tutti insieme.
+let only=null;
+const keepDraft=()=>LS.set("draft",{uid:store.uid,only,days:draft});
+function editOpen(id=null){
+  const old=days().find(d=>d.id===id), d=LS.get("draft",null);
+  only=days().length?id||newId():null;
+  const mine=d&&d.uid===store.uid&&Array.isArray(d.days)&&d.days.length&&(d.only||null)===only;
+  draft=mine?d.days:old?[structuredClone(old)]:[{...blankDay(),...(only&&{id:only})}];
+  $("ehello").hidden=$("eadd").hidden=!!only;$("eclose").hidden=!only;$("emsg").textContent="";
+  $("etitle").textContent=!only?"Scrivi la tua scheda":old?"Modifica "+old.name:"Nuovo allenamento";
+  $("esave").textContent=old?"Salva "+old.name:only?"Aggiungi alla scheda":"Salva la scheda";
+  $("edel").hidden=!old||days().length<2;$("edel").textContent=old?"Elimina "+old.name:"";delete $("edel").dataset.sure;
   drawEdit();if(screen!=="edit")show("edit");
+}
+// la scheda completa con le modifiche: un giorno della settimana appartiene a un solo allenamento
+function withDraft(mine){
+  if(!only)return mine;
+  const taken=mine.flatMap(d=>d.wd), rest=days().map(d=>mine.find(m=>m.id===d.id)||{...d,wd:d.wd.filter(n=>!taken.includes(n))});
+  return [...rest,...mine.filter(m=>!days().some(d=>d.id===m.id))];
 }
 function input(label,value,set,o={}){
   const box=el("div"), l=el("label","",label), n=el("input");
@@ -40,7 +52,9 @@ function suggest(box,set){
   n.addEventListener("input",draw);
   n.addEventListener("focus",()=>{draw();setTimeout(()=>{if(document.activeElement===n)box.scrollIntoView({block:"start",behavior:still.matches?"auto":"smooth"})},250)});
   n.addEventListener("blur",()=>open(false));
+  n.enterKeyHint="done";
   n.addEventListener("keydown",e=>{
+    if(e.key==="Enter"&&at<0){e.preventDefault();n.blur();return} // tiene il nome scritto
     if(menu.hidden)return;
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();mark((at+(e.key==="ArrowDown"?1:-1)+hits.length+(at<0&&e.key==="ArrowUp"?1:0))%hits.length)}
     else if(e.key==="Enter"&&at>=0){e.preventDefault();choose(hits[at])}
@@ -51,14 +65,18 @@ function suggest(box,set){
 function drawEdit(){
   $("edays").replaceChildren(...draft.map((d,di)=>{
     const card=el("div","day"), top=el("div","dtop"), wd=el("div","wd"), add=el("button","btn soft wide","Aggiungi esercizio");
-    top.append(input("Nome dell’allenamento",d.name,v=>d.name=v,{maxLength:24,placeholder:"Per esempio Upper"}),act("x","Elimina l’allenamento "+(d.name||di+1),()=>draft.splice(di,1),"round"));
+    top.append(input("Nome dell’allenamento",d.name,v=>d.name=v,{maxLength:24,placeholder:"Per esempio Upper"}));
+    if(!only)top.append(act("x","Elimina l’allenamento "+(d.name||di+1),()=>draft.splice(di,1),"round"));
+    top.classList.toggle("one",!!only);
     wd.setAttribute("role","group");wd.setAttribute("aria-label","Giorni della settimana");
     wd.append(...WEEKDAYS.map(([n,short,long])=>{
       const b=el("button","",short);b.setAttribute("aria-label",long);b.setAttribute("aria-pressed",d.wd.includes(n));
       b.onclick=()=>{const on=d.wd.includes(n);draft.forEach(x=>x.wd=x.wd.filter(k=>k!==n));if(!on)d.wd.push(n);keepDraft();drawEdit()};
       return b;
     }));
-    card.append(top,wd,...d.ex.map((e,i)=>{
+    const moved=only?WEEKDAYS.flatMap(([n,,long])=>{const x=days().find(o=>o.id!==d.id&&o.wd.includes(n));return d.wd.includes(n)&&x?[`${long} passa da ${x.name} a questo`]:[]}):[];
+    const hint=el("p","sub wdhint",moved.join(", ").replace(/^./,c=>c.toUpperCase()));hint.hidden=!moved.length;
+    card.append(top,wd,hint,...d.ex.map((e,i)=>{
       const box=el("div","exr"), row=el("div","row2");
       box.dataset.ex=e.id;
       row.append(input("Serie",e.s,v=>e.s=v,{maxLength:6,inputMode:"numeric"}),input("Rip.",e.r,v=>e.r=v,{maxLength:12}),input("Rec. (s)",e.rest,v=>e.rest=v,{maxLength:3,inputMode:"numeric"}),
@@ -79,9 +97,21 @@ $("esample").onclick=()=>{draft=TEMPLATE().days;keepDraft();drawEdit();enter($("
 $("eimport").onclick=()=>$("bfile").click();
 $("eclose").onclick=()=>{LS.del("draft");show("gym")};
 $("esave").onclick=()=>{
-  const list=readPlan({days:draft.map(d=>({...d,name:d.name.trim(),ex:d.ex.map(e=>({...e,name:e.name.trim(),s:String(e.s).trim(),r:String(e.r).trim()})).filter(e=>e.name)}))});
-  const bad=!list.length?"Aggiungi almeno un allenamento.":draft.some(d=>!d.name.trim())?"Dai un nome a ogni allenamento.":list.some(d=>!d.ex.length)?"Ogni allenamento deve avere almeno un esercizio.":!list.some(d=>d.wd.length)?"Scegli almeno un giorno della settimana.":"";
+  const mine=readPlan({days:draft.map(d=>({...d,name:d.name.trim(),ex:d.ex.map(e=>({...e,name:e.name.trim(),s:String(e.s).trim(),r:String(e.r).trim()})).filter(e=>e.name)}))}), list=withDraft(mine);
+  const bad=!mine.length?"Aggiungi almeno un allenamento.":draft.some(d=>!d.name.trim())?"Dai un nome all’allenamento.":mine.some(d=>!d.ex.length)?"Aggiungi almeno un esercizio.":!list.some(d=>d.wd.length)?"Scegli almeno un giorno della settimana.":"";
   $("emsg").textContent=bad;if(bad)return;
-  LS.del("draft");savePlan(list);build();show("gym");
+  finish(list,only);
 };
-all("[data-edit]",b=>b.onclick=editOpen);
+function finish(list,id){
+  LS.del("draft");savePlan(list);
+  day=Math.max(0,list.findIndex(d=>d.id===id));LS.set("day",day);build();show("gym");
+}
+$("edel").onclick=()=>{
+  const b=$("edel"), name=days().find(d=>d.id===only)?.name;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tocca di nuovo per eliminare "+name;return}
+  const list=days().filter(d=>d.id!==only);
+  if(!list.some(d=>d.wd.length)){$("emsg").textContent="È l’unico con giorni in programma: prima assegnane uno a un altro allenamento.";return}
+  finish(list);
+};
+$("editday").onclick=()=>editOpen(days()[day]?.id);
+$("newday").onclick=()=>editOpen();
